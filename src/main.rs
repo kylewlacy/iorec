@@ -1,5 +1,6 @@
 use std::{
     ffi::{OsStr, OsString},
+    io::Read as _,
     path::PathBuf,
 };
 
@@ -158,6 +159,7 @@ async fn run_command(
         })?;
 
     let child_id = child.id();
+    let child_stdin = child.stdin.take().expect("no stdin pipe");
     let mut child_stdout = child.stdout.take().expect("no stdout pipe");
     let mut child_stderr = child.stderr.take().expect("no stderr pipe");
 
@@ -171,14 +173,65 @@ async fn run_command(
         )
         .await?;
 
+    let (stdin_tx, mut stdin_rx) = tokio::sync::mpsc::channel(1);
+    std::thread::spawn(move || {
+        let mut stdin_buffer = vec![0; 1024 * 1024];
+
+        let mut stdin = std::io::stdin().lock();
+        loop {
+            let result = stdin.read(&mut stdin_buffer);
+            match result {
+                Ok(0) => {
+                    break;
+                }
+                Ok(bytes_read) => {
+                    let data = stdin_buffer[..bytes_read].to_vec();
+                    let Ok(_) = stdin_tx.blocking_send(Ok(data)) else {
+                        break;
+                    };
+                }
+                Err(error) => {
+                    let _ = stdin_tx.blocking_send(Err(error));
+                    break;
+                }
+            }
+        }
+    });
+
     let mut stdout_buffer = vec![0; 1024 * 1024];
     let mut stderr_buffer = vec![0; 1024 * 1024];
 
     let wait_with_output_fut = child.wait_with_output();
     let mut wait_with_output_fut = std::pin::pin!(wait_with_output_fut);
 
+    let mut child_stdin = Some(child_stdin);
+
     let output = loop {
         tokio::select! {
+            result = stdin_rx.recv() => {
+                match result {
+                    Some(Ok(data)) => {
+                        let child_stdin_ref = child_stdin.as_mut().expect("expected child stdin to be set");
+                        child_stdin_ref.write_all(&data).await?;
+
+                        let events = events::create_process_data_events(events_started_at.elapsed(), events::ProcessStream::Stdin, &data);
+                        for event in events {
+                            event_writer_tx.send(events::ProcessEvent::Data(event).into()).await?;
+                        }
+                    }
+                    Some(Err(error)) => {
+                        if let Some(mut child_stdin) = child_stdin.take() {
+                            child_stdin.shutdown().await?;
+                        }
+                        return Err(error.into());
+                    }
+                    None => {
+                        if let Some(mut child_stdin) = child_stdin.take() {
+                            child_stdin.shutdown().await?;
+                        }
+                    }
+                }
+            }
             bytes_read = child_stdout.read(&mut stdout_buffer) => {
                 let buffer = &stdout_buffer[..bytes_read?];
 

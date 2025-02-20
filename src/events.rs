@@ -50,12 +50,14 @@ enum ProcessEventKind {
     Exited = 5,
     ExitedWithSignal = 6,
     ExitedWithMessage = 7,
+    Stdin = 8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ProcessStream {
     Stdout,
     Stderr,
+    Stdin,
 }
 
 pub const PROCESS_EVENT_MAGIC: &str = "brioche_process_events v0       ";

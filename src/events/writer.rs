@@ -66,6 +66,7 @@ where
                 let kind = match event.stream {
                     ProcessStream::Stdout => ProcessEventKind::Stdout,
                     ProcessStream::Stderr => ProcessEventKind::Stderr,
+                    ProcessStream::Stdin => ProcessEventKind::Stdin,
                 };
 
                 marker = ProcessEventMarker {

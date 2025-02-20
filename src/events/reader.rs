@@ -161,6 +161,24 @@ where
                     exit_status: super::ExitStatus::Other { message },
                 })
             }
+            ProcessEventKind::Stdin => {
+                let content_length = marker.length.checked_sub(4);
+                let Some(content_length) = content_length else {
+                    return Err(ProcessEventReadError::InvalidEventLength { marker });
+                };
+
+                // Validate the length before allocating and reading
+                ProcessDataEvent::validate_length(content_length)?;
+
+                let elapsed = self.read_duration()?;
+                let mut content = vec![0u8; content_length];
+                self.read_fill(&mut content)?;
+
+                let content = bstr::BString::new(content);
+
+                let event = ProcessDataEvent::new(elapsed, ProcessStream::Stdin, content)?;
+                ProcessEvent::Data(event)
+            }
         };
 
         // Each event ends with a copy of its marker, so read the next
