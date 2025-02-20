@@ -182,18 +182,18 @@ async fn run_command(
             bytes_read = child_stdout.read(&mut stdout_buffer) => {
                 let buffer = &stdout_buffer[..bytes_read?];
 
-                let events = events::create_process_output_events(events_started_at.elapsed(), events::ProcessStream::Stdout, buffer);
+                let events = events::create_process_data_events(events_started_at.elapsed(), events::ProcessStream::Stdout, buffer);
                 for event in events {
-                    event_writer_tx.send(events::ProcessEvent::Output(event).into()).await?;
+                    event_writer_tx.send(events::ProcessEvent::Data(event).into()).await?;
                 }
                 tokio::io::stdout().write_all(buffer).await?;
             }
             bytes_read = child_stderr.read(&mut stderr_buffer) => {
                 let buffer = &stderr_buffer[..bytes_read?];
 
-                let events = events::create_process_output_events(events_started_at.elapsed(), events::ProcessStream::Stderr, buffer);
+                let events = events::create_process_data_events(events_started_at.elapsed(), events::ProcessStream::Stderr, buffer);
                 for event in events {
-                    event_writer_tx.send(events::ProcessEvent::Output(event).into()).await?;
+                    event_writer_tx.send(events::ProcessEvent::Data(event).into()).await?;
                 }
                 tokio::io::stderr().write_all(buffer).await?;
             }
@@ -206,27 +206,27 @@ async fn run_command(
     let output = output?;
 
     if !output.stdout.is_empty() {
-        let events = events::create_process_output_events(
+        let events = events::create_process_data_events(
             events_started_at.elapsed(),
             events::ProcessStream::Stderr,
             &output.stdout,
         );
         for event in events {
             event_writer_tx
-                .send(events::ProcessEvent::Output(event).into())
+                .send(events::ProcessEvent::Data(event).into())
                 .await?;
         }
     }
 
     if !output.stderr.is_empty() {
-        let events = events::create_process_output_events(
+        let events = events::create_process_data_events(
             events_started_at.elapsed(),
             events::ProcessStream::Stderr,
             &output.stderr,
         );
         for event in events {
             event_writer_tx
-                .send(events::ProcessEvent::Output(event).into())
+                .send(events::ProcessEvent::Data(event).into())
                 .await?;
         }
     }

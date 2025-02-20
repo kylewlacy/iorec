@@ -157,7 +157,7 @@ where
                     *limit = limit.saturating_sub(1);
                 }
             }
-            ProcessEvent::Output(event) => {
+            ProcessEvent::Data(event) => {
                 if options.reverse {
                     output.prepend(event.stream, &*event.content);
                 } else {

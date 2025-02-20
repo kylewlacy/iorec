@@ -24,14 +24,14 @@ pub mod display;
 pub mod reader;
 pub mod writer;
 
-pub fn create_process_output_events(
+pub fn create_process_data_events(
     elapsed: Duration,
     stream: ProcessStream,
     content: &[u8],
-) -> impl Iterator<Item = ProcessOutputEvent> + '_ {
+) -> impl Iterator<Item = ProcessDataEvent> + '_ {
     content
-        .chunks(ProcessOutputEvent::MAX_CONTENT_LENGTH)
-        .map(move |chunk| ProcessOutputEvent {
+        .chunks(ProcessDataEvent::MAX_CONTENT_LENGTH)
+        .map(move |chunk| ProcessDataEvent {
             elapsed,
             stream,
             content: bstr::BString::from(chunk),
@@ -95,7 +95,7 @@ const PROCESS_EVENT_MARKER_LENGTH: usize = 5;
 pub enum ProcessEvent {
     Description(ProcessEventDescription),
     Spawned(ProcessSpawnedEvent),
-    Output(ProcessOutputEvent),
+    Data(ProcessDataEvent),
     Exited(ProcessExitedEvent),
 }
 
@@ -114,13 +114,13 @@ pub struct ProcessSpawnedEvent {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProcessOutputEvent {
+pub struct ProcessDataEvent {
     pub elapsed: Duration,
     pub stream: ProcessStream,
     content: bstr::BString,
 }
 
-impl ProcessOutputEvent {
+impl ProcessDataEvent {
     pub const MAX_CONTENT_LENGTH: usize = 1024 * 1024;
 
     fn validate_length(length: usize) -> Result<(), CreateProcessOutputEventError> {

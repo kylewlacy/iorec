@@ -62,7 +62,7 @@ where
                 written_length += self.write_duration(event.elapsed).await?;
                 written_length += self.write_u32(event.pid).await?;
             }
-            ProcessEvent::Output(event) => {
+            ProcessEvent::Data(event) => {
                 let kind = match event.stream {
                     ProcessStream::Stdout => ProcessEventKind::Stdout,
                     ProcessStream::Stderr => ProcessEventKind::Stderr,

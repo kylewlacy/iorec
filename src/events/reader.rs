@@ -4,8 +4,8 @@ use std::{
 };
 
 use super::{
-    ProcessEvent, ProcessEventKind, ProcessEventMarker, ProcessEventReadError, ProcessExitedEvent,
-    ProcessOutputEvent, ProcessSpawnedEvent, ProcessStream, PROCESS_EVENT_MAGIC,
+    ProcessDataEvent, ProcessEvent, ProcessEventKind, ProcessEventMarker, ProcessEventReadError,
+    ProcessExitedEvent, ProcessSpawnedEvent, ProcessStream, PROCESS_EVENT_MAGIC,
     PROCESS_EVENT_MARKER_LENGTH,
 };
 
@@ -84,7 +84,7 @@ where
                 };
 
                 // Validate the length before allocating and reading
-                ProcessOutputEvent::validate_length(content_length)?;
+                ProcessDataEvent::validate_length(content_length)?;
 
                 let elapsed = self.read_duration()?;
                 let mut content = vec![0u8; content_length];
@@ -92,8 +92,8 @@ where
 
                 let content = bstr::BString::new(content);
 
-                let event = ProcessOutputEvent::new(elapsed, ProcessStream::Stdout, content)?;
-                ProcessEvent::Output(event)
+                let event = ProcessDataEvent::new(elapsed, ProcessStream::Stdout, content)?;
+                ProcessEvent::Data(event)
             }
             ProcessEventKind::Stderr => {
                 let content_length = marker.length.checked_sub(4);
@@ -102,7 +102,7 @@ where
                 };
 
                 // Validate the length before allocating and reading
-                ProcessOutputEvent::validate_length(content_length)?;
+                ProcessDataEvent::validate_length(content_length)?;
 
                 let elapsed = self.read_duration()?;
                 let mut content = vec![0u8; content_length];
@@ -110,8 +110,8 @@ where
 
                 let content = bstr::BString::new(content);
 
-                let event = ProcessOutputEvent::new(elapsed, ProcessStream::Stderr, content)?;
-                ProcessEvent::Output(event)
+                let event = ProcessDataEvent::new(elapsed, ProcessStream::Stderr, content)?;
+                ProcessEvent::Data(event)
             }
             ProcessEventKind::Exited => {
                 if marker.length != 8 {
@@ -148,7 +148,7 @@ where
                 // Validate the length before allocating and reading
                 // NOTE: We re-use `ProcessOutputEvent` here for this
                 // message, just to ensure the length is sensible
-                ProcessOutputEvent::validate_length(message_length)?;
+                ProcessDataEvent::validate_length(message_length)?;
 
                 let elapsed = self.read_duration()?;
                 let mut message = vec![0u8; message_length];
