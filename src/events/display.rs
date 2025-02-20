@@ -177,9 +177,15 @@ where
                     let elapsed = event.elapsed.saturating_sub(spawned_at);
                     let elapsed = DisplayDuration(elapsed);
 
+                    let stream = match event.stream {
+                        ProcessStream::Stdout => "out",
+                        ProcessStream::Stderr => "err",
+                        ProcessStream::Stdin => "in ",
+                    };
+
                     for line in content.lines() {
                         let line = bstr::BStr::new(line);
-                        println!("[{elapsed}] {line}");
+                        println!("[{elapsed}] {stream} | {line}");
 
                         if let Some(ref mut limit) = limit {
                             *limit = limit.saturating_sub(1);
