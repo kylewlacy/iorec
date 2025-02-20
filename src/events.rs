@@ -149,10 +149,6 @@ impl ProcessOutputEvent {
             content,
         })
     }
-
-    pub fn content(&self) -> &bstr::BStr {
-        bstr::BStr::new(&**self.content)
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

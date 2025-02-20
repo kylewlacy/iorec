@@ -165,10 +165,6 @@ where
         &mut self.writer
     }
 
-    pub fn into_inner(self) -> W {
-        self.writer
-    }
-
     pub async fn shutdown(&mut self) -> anyhow::Result<()> {
         self.writer.shutdown().await?;
         Ok(())
