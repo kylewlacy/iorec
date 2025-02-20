@@ -68,22 +68,17 @@ async fn record(args: RecordArgs) -> anyhow::Result<std::process::ExitCode> {
 
     // TODO: Handle clean shutdown
     let event_writer_task = tokio::spawn(async move {
-        let event_writer = tokio::io::BufWriter::new(output);
-        let event_writer = zstd_framed::AsyncZstdWriter::builder(event_writer)
-            .with_seek_table(1024 * 1024)
-            .build()?;
-        let mut event_writer = events::writer::ProcessEventWriter::new(event_writer).await?;
+        let mut event_writer = events::writer::ProcessEventWriter::new(output).await?;
 
         loop {
             let action = event_writer_rx.recv().await;
             match action {
                 Some(ProcessEventWriterAction::ProcessEvent(event)) => {
                     event_writer.write_event(&event).await?;
+                    event_writer.inner_mut().flush().await?;
                 }
                 Some(ProcessEventWriterAction::FinishFrameAndFlush) => {
                     let writer = event_writer.inner_mut();
-
-                    writer.finish_frame()?;
                     writer.flush().await?;
                 }
                 None => {
